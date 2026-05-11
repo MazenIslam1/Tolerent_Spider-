@@ -40,7 +40,7 @@ SEED_URLS = [
     "https://en.wikipedia.org/wiki/Robotics",
 ]
 
-MAX_DOCS        = 30        # total documents to collect (seeds + discovered)
+MAX_DOCS        = 50        # total documents to collect (seeds + discovered)
 MIN_CONTENT_LEN = 300       # discard stubs shorter than this
 CRAWL_DELAY_SEC = 1.0       # wait between requests (polite crawling)
 OUTPUT_PATH     = "data/documents.json"

@@ -10,15 +10,16 @@ from hybrid_ranker import hybrid_search, bm25_search
 DOCS_PATH = "data/documents.json"
 TOP_K = 5
 
+# تم تحديث نموذج الإجابة ليتناسب مع الـ 50 مقال الجديد
 GROUND_TRUTH = {
-    "artificial intelligence": [0, 1, 2],
-    "machine learning": [1, 3, 4],
-    "deep learning": [4, 5],
-    "information retrieval": [6, 7],
-    "neural network": [3, 4, 5],
-    "natural language processing": [2, 8],
-    "computer vision": [8, 9],
-    "robotics": [9],
+    "artificial intelligence": [0, 1, 2, 23, 31, 45, 47, 48],
+    "machine learning": [1, 3, 4, 12, 37, 39, 40],
+    "deep learning": [3, 4, 31, 39],
+    "information retrieval": [5, 6, 24],
+    "neural network": [3, 4, 39],
+    "natural language processing": [2, 25, 26, 31, 44],
+    "computer vision": [8, 15, 35],
+    "robotics": [9, 27],
 }
 
 
