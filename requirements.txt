@@ -1,0 +1,10 @@
+requests
+beautifulsoup4
+nltk
+sentence-transformers
+faiss-cpu
+rank-bm25
+scikit-learn
+numpy
+pandas
+matplotlib
