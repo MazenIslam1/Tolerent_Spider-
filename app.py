@@ -1,10 +1,12 @@
 import streamlit as st
 import json
 import os
+import subprocess
+import sys
 from PIL import Image
 
 try:
-    from search import search as baseline_search
+    from search import search as baseline_search, correct_query, load_json
     from semantic_search import semantic_search
     from hybrid_ranker import hybrid_search, bm25_search
     from query_expansion import expand_query
@@ -20,7 +22,20 @@ def load_docs():
             return json.load(f)
     return []
 
+@st.cache_data
+def load_correction_data():
+    if os.path.exists("data/positional_index.json"):
+        try:
+            vocab = set(load_json("data/positional_index.json").keys())
+            sx_idx = load_json("data/soundex_index.json")
+            mp_idx = load_json("data/metaphone_index.json")
+            return vocab, sx_idx, mp_idx
+        except Exception:
+            pass
+    return set(), {}, {}
+
 docs = load_docs()
+vocab, sx_idx, mp_idx = load_correction_data()
 
 def get_doc_by_id(doc_id):
     for d in docs:
@@ -30,7 +45,12 @@ def get_doc_by_id(doc_id):
 
 st.sidebar.title("🕷️ TolerantSpider")
 st.sidebar.markdown("Smart and Tolerant Search Engine")
-menu = st.sidebar.radio("Select Screen:", ["🔍 Search Engine", "⚙️ Data Management (Pipeline)", "📊 Evaluation and Analysis"])
+menu = st.sidebar.radio("Select Screen:", [
+    "🔍 Search Engine", 
+    "⚙️ Data Management (Pipeline)", 
+    "📊 Evaluation and Analysis",
+    "⏱️ Efficiency Benchmarks"
+])
 
 if menu == "🔍 Search Engine":
     st.title("🔍 Smart Search Engine")
@@ -43,6 +63,17 @@ if menu == "🔍 Search Engine":
 
     if st.button("Search 🚀") and query:
         st.markdown("---")
+        
+        if vocab and sx_idx and mp_idx:
+            try:
+                corrected_tokens = correct_query(query, vocab, sx_idx, mp_idx)
+                corrected_query_str = " ".join(corrected_tokens)
+                
+                if corrected_query_str.lower() != query.lower():
+                    st.info(f"💡 Did you mean: **{corrected_query_str}** ?")
+            except Exception:
+                pass
+
         results = []
         
         with st.spinner("Searching..."):
@@ -129,7 +160,8 @@ elif menu == "📊 Evaluation and Analysis":
     
     results_dir = "results"
     if os.path.exists(results_dir):
-        images = [f for f in os.listdir(results_dir) if f.endswith(".png")]
+        # الفلتر ده هيستبعد أي صورة فيها كلمة benchmark أو timing من شاشة التقييم
+        images = [f for f in os.listdir(results_dir) if "timing" not in f.lower() and "benchmark" not in f.lower() and f.endswith(".png")]
         if images:
             cols = st.columns(2)
             for i, img_name in enumerate(images):
@@ -137,4 +169,40 @@ elif menu == "📊 Evaluation and Analysis":
                 image = Image.open(img_path)
                 cols[i % 2].image(image, caption=img_name, use_column_width=True)
         else:
-            st.info("No chart images found. Run the Ablation command from the terminal to generate them.")
+            st.info("No ablation charts found. Run the Ablation command from the terminal to generate them.")
+
+elif menu == "⏱️ Efficiency Benchmarks":
+    st.title("⏱️ Efficiency Benchmarks")
+    st.info("Run this test to measure the speed and performance of the different search algorithms (e.g., FAISS vs Brute-force).")
+    
+    if st.button("Run Benchmarks 🚀"):
+        with st.spinner("Running benchmarks, this might take a few seconds..."):
+            try:
+                if not os.path.exists("results"):
+                    os.makedirs("results")
+                    
+                result = subprocess.run([sys.executable, "main.py", "--benchmark"], capture_output=True, text=True)
+                st.success("Benchmarks completed!")
+                
+                if result.stdout:
+                    st.text_area("Benchmark Results (Output):", result.stdout, height=400)
+                
+                if result.stderr:
+                    st.error(f"Errors (if any):\n{result.stderr}")
+                            
+            except Exception as e:
+                st.error(f"Failed to run benchmarks: {e}")
+                
+    # الجزء ده هيعرض صورة المقارنة دايماً في الشاشة دي لوحدها
+    results_dir = "results"
+    if os.path.exists(results_dir):
+        # الفلتر ده هيجيب أي صورة فيها كلمة benchmark أو timing
+        images = [f for f in os.listdir(results_dir) if ("timing" in f.lower() or "benchmark" in f.lower()) and f.endswith(".png")]
+        if images:
+            st.markdown("---")
+            st.subheader("📈 Benchmark Charts")
+            cols = st.columns(2)
+            for i, img_name in enumerate(images):
+                img_path = os.path.join(results_dir, img_name)
+                image = Image.open(img_path)
+                cols[i % 2].image(image, caption=img_name, use_column_width=True)
